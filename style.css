@@ -1,0 +1,132 @@
+:root{
+  /* Helles, klares Farbschema (angelehnt an TYSOS) — Variablennamen bleiben wie vorher,
+     damit app.js (Klassen wie .amber) unverändert funktioniert; nur die Farben sind neu. */
+  --bg:#EEF2F7; --surface:#FFFFFF; --raised:#F7F9FC; --line:#E2E8F0; --line2:#D7DEE8; --row:#F8FAFC;
+  --ink:#1E2A3A; --soft:#334155; --muted:#64748B; --faint:#94A3B8;
+  --header:#153A5B; --header-ink:#FFFFFF;
+  --amber:#2E6DA4; --amber-ink:#FFFFFF; --amber-soft:#E8F1FA; /* "amber" = Primärfarbe (jetzt Blau) */
+  --sky:#2E86C1; --sky-ink:#08304D; --sky-soft:#EAF2FB;
+  --green:#1E8449; --green-soft:#E9F7EF; --red:#C0392B; --red-soft:#FDECEA;
+  --violet:#7D3C98; --violet-soft:#F3EAF7; --study:#935116; --study-soft:#FBEADC;
+  --kids:#148F77; --kids-soft:#E7F6F3;
+  --u1:#1E8449;
+  --display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic","Alexandria",system-ui,"Segoe UI",Tahoma,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);height:100%}
+body{margin:0;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;direction:ltr}
+.hidden{display:none !important}
+.wrap{max-width:1224px;margin:0 auto;padding:18px 24px 40px;display:flex;flex-direction:column;gap:14px}
+@media (max-width:640px){.wrap{padding-inline:16px}.week{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px}}
+a{color:var(--amber)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:8px}
+button{font-family:inherit}
+input,select,textarea{font-family:inherit;background:#fff;border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
+.num{font-family:var(--display);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(16,42,67,.04)}
+.muted{color:var(--muted)} .small{font-size:12px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--ink);cursor:pointer;font:500 13px var(--body);text-decoration:none;transition:border-color .15s ease,transform .1s ease,background .15s ease}
+.btn:hover{border-color:var(--muted);background:var(--raised)}
+.btn:active{transform:translateY(1px)}
+.btn.amber{background:var(--amber);color:var(--amber-ink);border-color:var(--amber);font-weight:600}
+.btn.amber:hover{background:#255a87}
+.btn.danger{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.danger:hover{background:#a5311f}
+.btn.sm{height:32px;padding:0 11px;border-radius:9px;font-size:12px}
+.btn.icon{width:32px;height:32px;padding:0}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;border-radius:6px;padding:1px 8px;white-space:nowrap;font-weight:600}
+.pill.ok{background:var(--green-soft);color:var(--green)}
+.pill.warn{background:var(--study-soft);color:var(--study)}
+.pill.bad{background:var(--red-soft);color:var(--red)}
+.pill.info{background:var(--sky-soft);color:var(--sky)}
+.badge{font-family:var(--display);font-weight:700;font-size:11px;border-radius:6px;padding:2px 7px;color:#fff}
+.tag{display:inline-flex;align-items:center;font-size:10px;font-weight:700;border-radius:999px;padding:2px 8px;font-family:var(--display);white-space:nowrap}
+.tag.kinder{background:var(--kids-soft);color:var(--kids)}
+.tag.jugend{background:var(--violet-soft);color:var(--violet)}
+.tag.erwachsene{background:var(--sky-soft);color:var(--sky)}
+.tag.allgemein{background:var(--study-soft);color:var(--study)}
+.page-title{font-family:var(--display);font-size:20px;font-weight:700;margin:0}
+.section-title{font-family:var(--display);font-size:16px;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.row-title{font-size:14px;font-weight:600}
+
+/* Kopfzeile: volle Breite, dunkelblau (TYSOS-Stil) */
+header.top{background:var(--header);color:var(--header-ink);position:sticky;top:0;z-index:20;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+header.top .top-inner{max-width:1224px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header.top .page-title{color:#fff}
+header.top .small{color:#C9D9E8}
+header.top .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#fff}
+header.top .btn:hover{background:rgba(255,255,255,.18)}
+
+.row{background:var(--row);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background .15s ease}
+.row:hover{background:#F0F4F9}
+
+.tabbar{display:flex;flex-wrap:wrap;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px}
+.tabbar button{display:inline-flex;align-items:center;gap:6px;border-radius:8px;border-color:transparent;background:transparent}
+.tabbar button.amber{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+
+/* Statistik-Kacheln mit farbigem oberen Rand, wie im Referenz-Dashboard */
+.statbar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.statbar .stat{background:#fff;border:1px solid var(--line);border-top:3px solid var(--line2);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.statbar .stat b{font-family:var(--display);font-size:22px}
+.statbar .stat.c-blue{border-top-color:var(--sky)} .statbar .stat.c-blue b{color:var(--sky)}
+.statbar .stat.c-orange{border-top-color:var(--study)} .statbar .stat.c-orange b{color:var(--study)}
+.statbar .stat.c-purple{border-top-color:var(--violet)} .statbar .stat.c-purple b{color:var(--violet)}
+.statbar .stat.c-green{border-top-color:var(--green)} .statbar .stat.c-green b{color:var(--green)}
+.statbar .stat.c-red{border-top-color:var(--red)} .statbar .stat.c-red b{color:var(--red)}
+
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.daycol{display:flex;flex-direction:column;gap:6px;min-height:120px}
+.daycol.today{outline:1.5px solid var(--amber);outline-offset:3px;border-radius:14px}
+.daycol-head{font-family:var(--display);font-size:12px;font-weight:700;color:var(--soft);text-align:center;padding-bottom:4px;border-bottom:1px solid var(--line2)}
+.event{background:var(--row);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;display:flex;flex-direction:column;gap:4px;border-inline-start:3px solid var(--line2);position:relative}
+.event.kinder{border-inline-start-color:var(--kids)}
+.event.jugend{border-inline-start-color:var(--violet)}
+.event.erwachsene{border-inline-start-color:var(--sky)}
+.event.allgemein{border-inline-start-color:var(--study)}
+.event .t{font-family:var(--display);color:var(--amber);font-size:11px;display:block;font-weight:700}
+.event .meta{color:var(--muted);font-size:11px}
+.empty-day{font-size:11px;color:var(--faint);text-align:center;padding-top:10px}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--amber-soft);color:var(--amber);font-family:var(--display);font-size:11px;font-weight:700;flex:none}
+.item-actions{display:flex;gap:6px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px}
+.form-grid textarea{grid-column:1/-1;min-height:60px}
+
+/* Monatsrezanme (Termine) */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head .cal-title{font-family:var(--display);font-weight:700;font-size:15px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-dow{font-family:var(--display);font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding-bottom:4px}
+.cal-day{background:var(--row);border:1px solid var(--line);border-radius:10px;min-height:88px;padding:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.cal-day:hover{background:#EEF3F8}
+.cal-day.other-month{opacity:.4}
+.cal-day.today{border-color:var(--amber);border-width:2px}
+.cal-day .dn{font-family:var(--display);font-size:12px;font-weight:700;color:var(--soft)}
+.cal-chip{background:var(--amber-soft);color:var(--amber);border-radius:6px;padding:1px 6px;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-chip.ok{background:var(--green-soft);color:var(--green)}
+.cal-chip.warn{background:var(--study-soft);color:var(--study)}
+.cal-chip.bad{background:var(--red-soft);color:var(--red)}
+
+/* Bestätigungs-Dialog (Löschen) */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,25,40,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal-box{background:#fff;border-radius:14px;padding:20px;max-width:360px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:14px}
+.modal-box p{margin:0;font-size:14px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+.login-card{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.login-card input{width:100%}
+footer.foot{text-align:center;padding:18px 0 28px;color:var(--faint);font-size:11px}
+.icon{width:16px;height:16px;flex:none}
+.search-box{margin-bottom:10px}
+.search-box input{width:100%}
+
+@media print{
+  header.top,.tabbar,.form-grid,#form-slot,.btn,.modal-overlay{display:none !important}
+  body{background:#fff}
+  .card{box-shadow:none;border:none}
+}

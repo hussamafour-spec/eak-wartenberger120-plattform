@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koordinationsplattform Ehrenamt</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="login-screen" class="login-wrap">
+  <form id="login-form" class="card login-card">
+    <h1 class="page-title">Koordinationsplattform Ehrenamt</h1>
+    <p class="small">GU Wartenberger Straße 120 — bitte mit deinem Konto anmelden.</p>
+    <input id="login-email" type="email" placeholder="E-Mail" required autocomplete="username">
+    <input id="login-pass" type="password" placeholder="Passwort" required autocomplete="current-password">
+    <button class="btn amber" type="submit">Anmelden</button>
+    <p id="login-error" class="small" style="color:var(--red)"></p>
+  </form>
+</div>
+
+<div id="app-screen" class="hidden">
+  <header class="top">
+    <div class="top-inner">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="badge" style="background:var(--u1)">EAK</span>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <h1 class="page-title">Koordinationsplattform Ehrenamt</h1>
+          <span id="who-am-i" class="small"></span>
+        </div>
+      </div>
+      <button id="logout-btn" class="btn sm">Abmelden</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="tabbar" id="tabbar"></div>
+    <div id="tab-content"></div>
+    <footer class="foot">Albatros gGmbH · GU Wartenberger Str. 120 · 13053 Berlin</footer>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

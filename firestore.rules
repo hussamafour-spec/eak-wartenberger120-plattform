@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isEditor() {
+      return isSignedIn() && myRole() == 'editor';
+    }
+
+    // Jeder angemeldete Nutzer (Hussam, Firuz, Nina, Jana) darf sein eigenes
+    // Profil lesen. Profile selbst werden nur manuell in der Firebase Console
+    // angelegt/geändert — nie aus der App heraus.
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Inhalte: alle Angemeldeten dürfen lesen (inkl. Jana, nur lesend).
+    // Schreiben/Löschen dürfen nur Konten mit role == 'editor' (Hussam, Firuz, Nina).
+    match /weekEvents/{id}    { allow read: if isSignedIn(); allow write: if isEditor(); }
+    match /tasks/{id}         { allow read: if isSignedIn(); allow write: if isEditor(); }
+    match /appointments/{id}  { allow read: if isSignedIn(); allow write: if isEditor(); }
+    match /reports/{id}       { allow read: if isSignedIn(); allow write: if isEditor(); }
+    match /pipeline/{id}      { allow read: if isSignedIn(); allow write: if isEditor(); }
+    match /contacts/{id}      { allow read: if isSignedIn(); allow write: if isEditor(); }
+    match /rooms/{id}         { allow read: if isSignedIn(); allow write: if isEditor(); }
+  }
+}
