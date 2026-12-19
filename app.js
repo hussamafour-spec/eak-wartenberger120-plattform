@@ -13,7 +13,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 // Für einmalige Seed-/Migrations-Skripte (in die Konsole einfügen, während man eingeloggt ist).
-window.__iak = { db, collection, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp };
+window.__iak = { db, collection, doc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp };
 
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const TODAY_LABEL = WEEKDAYS[(new Date().getDay() + 6) % 7];
@@ -775,8 +775,11 @@ const BUILDING_GROUPS = [
 // aber Code oder Name eindeutig mit einem Haus-Buchstaben beginnt (z. B. "F.00.03").
 function inferBuilding(r) {
   if (r.building) return r.building;
-  const m = String(r.code || r.room || "").match(/\b([A-F])[.\s]/);
-  return m ? m[1] : "";
+  const src = String(r.code || r.room || "");
+  const m1 = src.match(/\b([A-F])[.\s]/); // z. B. "F.00.03", "B 02.21"
+  if (m1) return m1[1];
+  const m2 = src.match(/\b([A-F])\b/); // z. B. "Haus D" (alleinstehender Buchstabe)
+  return m2 ? m2[1] : "";
 }
 
 function roomCard(r) {
