@@ -91,6 +91,20 @@ function initials(name) {
   return String(name || "?").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
+// Zerlegt "Firuz & Nina" / "Firuz, Nina" / "Firuz und Nina" in einzelne Namen,
+// damit pro Person ein eigener kleiner Avatar gezeigt wird statt eines unleserlichen
+// Kürzels aus dem Trennzeichen (z. B. "F&").
+function splitNames(who) {
+  return String(who || "").split(/\s*(?:&|\/|,|\bund\b)\s*/i).map((s) => s.trim()).filter(Boolean);
+}
+
+function avatarGroup(who) {
+  const names = splitNames(who);
+  if (!names.length) return "—";
+  return names.map((n) => `<span class="avatar" style="width:18px;height:18px;font-size:9px" title="${esc(n)}">${esc(initials(n))}</span>`).join(" ") +
+    ` <span>${esc(names.join(" · "))}</span>`;
+}
+
 // ---------- Bestätigungsdialog (für Löschen) ----------
 
 function confirmDialog(message) {
@@ -359,7 +373,8 @@ function renderCalendar(root) {
           const height = Math.max(((Math.min(e.range.end, dayEndMin) - Math.max(e.range.start, dayStartMin)) / 60) * GCAL_ROW_H, 22);
           const widthPct = 100 / e.colCount;
           const leftPct = e.col * widthPct;
-          return `<div class="gcal-event ${esc(e.category)}" data-cal-edit="${e.id}"
+          const fullText = [e.time, e.title, e.meta].filter(Boolean).join(" · ");
+          return `<div class="gcal-event ${esc(e.category)}${e.colCount >= 2 ? " narrow" : ""}" data-cal-edit="${e.id}" title="${esc(fullText)}"
               style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)">
               <span class="t">${esc(e.time)}</span><span class="ti">${esc(e.title)}</span>
               ${e.meta ? `<span class="me">${esc(e.meta)}</span>` : ""}
@@ -463,7 +478,7 @@ function renderTasks(root) {
       <div class="row">
         <div style="display:flex;flex-direction:column;gap:2px">
           <span class="row-title">${esc(a.title)}</span>
-          <span class="small">${a.who ? `<span class="avatar" style="width:18px;height:18px;font-size:9px">${esc(initials(a.who))}</span> ${esc(a.who)}` : "—"}</span>
+          <span class="small">${avatarGroup(a.who)}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
           <span class="num muted">${esc(a.due || "")}</span>
@@ -644,7 +659,7 @@ function renderBerichte(root) {
             <div class="item-actions">${rowActionButtons("reports", b.id)}</div>
           </div>
         </div>
-        <span class="small">${esc(b.text)}</span>
+        <span class="small" style="white-space:pre-line">${esc(b.text)}</span>
       </div>`;
   });
   wireRowActions(card);
@@ -752,14 +767,47 @@ function renderKontakte(root) {
 // ---------- Raumverteilung ----------
 
 const BUILDING_GROUPS = [
-  { title: "Haus 3", buildings: ["A", "B", "C"] },
-  { title: "Haus 2", buildings: ["D", "E", "F"] },
+  { title: "Haus 3", buildings: ["A", "B", "C"], color: "c-blue" },
+  { title: "Haus 2", buildings: ["D", "E", "F"], color: "c-purple" },
 ];
+
+// Fällt auf eine Gebäude-Zuordnung zurück, wenn das Feld "building" (noch) leer ist,
+// aber Code oder Name eindeutig mit einem Haus-Buchstaben beginnt (z. B. "F.00.03").
+function inferBuilding(r) {
+  if (r.building) return r.building;
+  const m = String(r.code || r.room || "").match(/\b([A-F])[.\s]/);
+  return m ? m[1] : "";
+}
+
+function roomCard(r) {
+  return `
+    <div class="room-card">
+      <div class="room-card-head">
+        ${r.code ? `<span class="room-code">${esc(r.code)}</span>` : ""}
+        <span class="room-name">${esc(r.room)}</span>
+      </div>
+      <div class="room-usedfor">${esc(r.usedFor || "Keine Nutzung hinterlegt")}</div>
+      <div class="item-actions" style="margin-top:6px">${rowActionButtons("rooms", r.id)}</div>
+    </div>`;
+}
 
 function renderRaeume(root) {
   const card = document.createElement("div");
   card.className = "card";
-  card.innerHTML = `<h2 class="section-title">${ICONS.raeume} Raumverteilung</h2><div id="form-slot"></div><div id="raeume-groups"></div>`;
+  const rooms = (state.data.rooms || []).map((r) => ({ ...r, _building: inferBuilding(r) }));
+  const assignedLetters = BUILDING_GROUPS.flatMap((g) => g.buildings);
+  const central = rooms.filter((r) => !assignedLetters.includes(r._building));
+  card.innerHTML = `
+    <div class="statbar" style="margin-bottom:14px">
+      <div class="stat c-green"><span class="small">Räume gesamt</span><b class="num">${rooms.length}</b></div>
+      <div class="stat c-blue"><span class="small">Haus 3 (A·B·C)</span><b class="num">${rooms.filter((r) => BUILDING_GROUPS[0].buildings.includes(r._building)).length}</b></div>
+      <div class="stat c-purple"><span class="small">Haus 2 (D·E·F)</span><b class="num">${rooms.filter((r) => BUILDING_GROUPS[1].buildings.includes(r._building)).length}</b></div>
+      <div class="stat c-orange"><span class="small">Zentrale Räume</span><b class="num">${central.length}</b></div>
+    </div>
+    <h2 class="section-title">${ICONS.raeume} Raumverteilung</h2>
+    <div id="form-slot"></div>
+    <div id="raeume-groups"></div>
+  `;
   root.appendChild(card);
   addToggleButton($("#form-slot", card), "raeume", "+ Raum hinzufügen");
   const editId = state.editing.raeume;
@@ -770,45 +818,30 @@ function renderRaeume(root) {
     { name: "room", placeholder: "Bezeichnung, z. B. Männercafé", required: true, full: true },
     { name: "usedFor", placeholder: "Nutzung / wer hat Zugang / Zeiten", full: true },
   ], "raeume", existing));
+
   const groupsEl = $("#raeume-groups", card);
-  const rooms = state.data.rooms || [];
   BUILDING_GROUPS.forEach((g) => {
-    const items = rooms.filter((r) => g.buildings.includes(r.building));
+    const items = rooms.filter((r) => g.buildings.includes(r._building))
+      .sort((a, b) => (a._building + (a.code || "")).localeCompare(b._building + (b.code || "")));
     const wrap = document.createElement("div");
-    wrap.style.marginBottom = "16px";
-    wrap.innerHTML = `<h3 class="section-title" style="font-size:13px">${esc(g.title)} (${g.buildings.join(", ")})</h3>
-      <div class="list" style="display:flex;flex-direction:column;gap:8px"></div>`;
-    const list = wrap.querySelector(".list");
-    if (!items.length) list.innerHTML = '<p class="small muted">Keine Räume eingetragen.</p>';
-    items.sort((a, b) => (a.building + (a.code || "")).localeCompare(b.building + (b.code || ""))).forEach((r) => {
-      list.innerHTML += `
-        <div class="row">
-          <div style="display:flex;flex-direction:column;gap:2px">
-            <span class="row-title">${r.code ? `<span class="small muted">${esc(r.code)}</span> ` : ""}${esc(r.room)}</span>
-            <span class="small muted">${esc(r.usedFor || "")}</span>
-          </div>
-          <div class="item-actions">${rowActionButtons("rooms", r.id)}</div>
-        </div>`;
-    });
+    wrap.className = `room-section ${g.color}`;
+    wrap.innerHTML = `
+      <div class="room-section-head">
+        <span>${esc(g.title)} <span class="muted small">(Aufgänge ${g.buildings.join(", ")})</span></span>
+        <span class="room-count">${items.length}</span>
+      </div>
+      <div class="room-grid">${items.length ? items.map(roomCard).join("") : '<p class="small muted">Keine Räume eingetragen.</p>'}</div>`;
     groupsEl.appendChild(wrap);
   });
-  // Räume ohne zugeordnetes Gebäude (ältere Einträge)
-  const orphans = rooms.filter((r) => !r.building);
-  if (orphans.length) {
+  if (central.length) {
     const wrap = document.createElement("div");
-    wrap.innerHTML = `<h3 class="section-title" style="font-size:13px">Ohne Gebäude-Zuordnung</h3>
-      <div class="list" style="display:flex;flex-direction:column;gap:8px"></div>`;
-    const list = wrap.querySelector(".list");
-    orphans.forEach((r) => {
-      list.innerHTML += `
-        <div class="row">
-          <span class="row-title">${esc(r.room)}</span>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="small muted">${esc(r.usedFor || "")}</span>
-            <div class="item-actions">${rowActionButtons("rooms", r.id)}</div>
-          </div>
-        </div>`;
-    });
+    wrap.className = "room-section c-orange";
+    wrap.innerHTML = `
+      <div class="room-section-head">
+        <span>Zentrale Räume <span class="muted small">(Verwaltung / gemeinsam genutzt, kein festes Haus)</span></span>
+        <span class="room-count">${central.length}</span>
+      </div>
+      <div class="room-grid">${central.map(roomCard).join("")}</div>`;
     groupsEl.appendChild(wrap);
   }
   wireRowActions(card);
