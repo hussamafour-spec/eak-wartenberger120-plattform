@@ -91,6 +91,37 @@ header.top .btn:hover{background:rgba(255,255,255,.18)}
 .event .t{font-family:var(--display);color:var(--amber);font-size:11px;display:block;font-weight:700}
 .event .meta{color:var(--muted);font-size:11px}
 .empty-day{font-size:11px;color:var(--faint);text-align:center;padding-top:10px}
+
+/* Wochenkalender im Google-Calendar-Stil */
+.gcal{display:grid;grid-template-columns:56px repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.gcal-corner,.gcal-corner-small{border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--raised)}
+.gcal-daylabel{font-family:var(--display);font-size:12px;font-weight:700;color:var(--soft);text-align:center;padding:8px 4px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:var(--raised)}
+.gcal-daylabel:last-child{border-right:none}
+.gcal-daylabel.today{color:var(--amber);background:var(--amber-soft)}
+.gcal-allday{min-height:22px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:3px;display:flex;flex-direction:column;gap:2px}
+.gcal-allday:last-child{border-right:none}
+.gcal-chip{font-size:10px;border-radius:5px;padding:2px 5px;background:var(--row);border-inline-start:3px solid var(--line2);cursor:pointer}
+.gcal-chip.kinder{border-inline-start-color:var(--kids)} .gcal-chip.jugend{border-inline-start-color:var(--violet)}
+.gcal-chip.erwachsene{border-inline-start-color:var(--sky)} .gcal-chip.allgemein{border-inline-start-color:var(--study)}
+.gcal-timecol{position:relative;border-right:1px solid var(--line)}
+.gcal-hour{position:relative;height:52px;font-size:10px;color:var(--faint);text-align:right;padding-right:6px;transform:translateY(-6px)}
+.gcal-daycol{position:relative;border-right:1px solid var(--line);background-image:linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:100% 52px}
+.gcal-daycol:last-child{border-right:none}
+.gcal-daycol.today{background-color:var(--amber-soft)}
+.gcal-slot{position:absolute;left:0;right:0;height:52px;cursor:pointer}
+.gcal-slot:hover{background:rgba(46,109,164,.06)}
+.gcal-event{position:absolute;border-radius:7px;padding:3px 6px;font-size:10.5px;line-height:1.3;overflow:hidden;background:var(--row);border-inline-start:3px solid var(--line2);box-shadow:0 1px 2px rgba(16,42,67,.08);cursor:pointer;z-index:1}
+.gcal-event.kinder{border-inline-start-color:var(--kids);background:var(--kids-soft)}
+.gcal-event.jugend{border-inline-start-color:var(--violet);background:var(--violet-soft)}
+.gcal-event.erwachsene{border-inline-start-color:var(--sky);background:var(--sky-soft)}
+.gcal-event.allgemein{border-inline-start-color:var(--study);background:var(--study-soft)}
+.gcal-event .t{display:block;font-weight:700;font-family:var(--display);font-size:9.5px;color:var(--muted)}
+.gcal-event .ti{display:block;font-weight:600;color:var(--ink)}
+.gcal-event .me{display:block;color:var(--muted);font-size:9.5px}
+.gcal-del{position:absolute;top:2px;right:2px;width:16px;height:16px;line-height:14px;border:none;border-radius:999px;background:rgba(255,255,255,.85);color:var(--red);font-size:10px;cursor:pointer;display:none}
+.gcal-event:hover .gcal-del{display:block}
+#gcal-wrap{overflow-x:auto}
+@media (max-width:900px){.gcal{min-width:760px}}
 .avatar{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;background:var(--amber-soft);color:var(--amber);font-family:var(--display);font-size:11px;font-weight:700;flex:none}
 .item-actions{display:flex;gap:6px}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:12px}

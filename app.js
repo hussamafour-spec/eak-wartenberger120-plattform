@@ -4,7 +4,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, onSnapshot, addDoc, updateDoc,
+  getFirestore, collection, doc, getDoc, getDocs, onSnapshot, addDoc, updateDoc,
   deleteDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
@@ -13,11 +13,16 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 // Für einmalige Seed-/Migrations-Skripte (in die Konsole einfügen, während man eingeloggt ist).
-window.__iak = { db, collection, addDoc, updateDoc, deleteDoc, serverTimestamp };
+window.__iak = { db, collection, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp };
 
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const TODAY_LABEL = WEEKDAYS[(new Date().getDay() + 6) % 7];
 const MONTH_NAMES = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+
+// Wochenkalender im Google-Calendar-Stil: Zeitraster
+const GCAL_START_HOUR = 7;   // 07:00
+const GCAL_END_HOUR = 20;    // 20:00
+const GCAL_ROW_H = 52;       // px pro Stunde
 
 const TAB_DEFS = [
   { id: "calendar", label: "Wochenkalender", col: "weekEvents" },
@@ -265,6 +270,39 @@ function rowActionButtons(col, id) {
 
 // ---------- Wochenkalender ----------
 
+// Parst "08:30-13:30", "08:30–13:30", "9-12" usw. in Minuten seit Mitternacht.
+function parseTimeRange(str) {
+  if (!str) return null;
+  const m = String(str).match(/(\d{1,2})[:.]?(\d{2})?\s*[-–—]\s*(\d{1,2})[:.]?(\d{2})?/);
+  if (!m) return null;
+  const sh = +m[1], sm = +(m[2] || 0), eh = +m[3], em = +(m[4] || 0);
+  let start = sh * 60 + sm, end = eh * 60 + em;
+  if (end <= start) end += 24 * 60;
+  return { start, end };
+}
+
+// Ordnet überlappende Termine eines Tages nebeneinander an (wie Google Calendar).
+function layoutDayEvents(events) {
+  const timed = [];
+  const allday = [];
+  events.forEach((e) => {
+    const range = parseTimeRange(e.time);
+    if (range) timed.push({ ...e, range }); else allday.push(e);
+  });
+  timed.sort((a, b) => a.range.start - b.range.start);
+  const colEnds = [];
+  timed.forEach((e) => {
+    let placed = false;
+    for (let i = 0; i < colEnds.length; i++) {
+      if (colEnds[i] <= e.range.start) { e.col = i; colEnds[i] = e.range.end; placed = true; break; }
+    }
+    if (!placed) { e.col = colEnds.length; colEnds.push(e.range.end); }
+  });
+  const colCount = Math.max(1, colEnds.length);
+  timed.forEach((e) => (e.colCount = colCount));
+  return { timed, allday };
+}
+
 function renderCalendar(root) {
   const card = document.createElement("div");
   card.className = "card";
@@ -281,7 +319,7 @@ function renderCalendar(root) {
       <span class="tag erwachsene">Erwachsene</span><span class="tag allgemein">Allgemein</span>
     </div>
     <div id="cal-form-slot"></div>
-    <div class="week" id="week-grid"></div>
+    <div id="gcal-wrap"></div>
   `;
   root.appendChild(card);
   addToggleButton($("#cal-form-slot", card), "calendar", "+ Termin zum Wochenkalender hinzufügen");
@@ -289,28 +327,81 @@ function renderCalendar(root) {
   const existing = editId ? (state.data.weekEvents || []).find((e) => e.id === editId) : null;
   if (state.formOpen.calendar) card.querySelector("#cal-form-slot").appendChild(calendarForm(existing));
 
-  const grid = $("#week-grid", card);
   const byDay = {};
   WEEKDAYS.forEach((d) => (byDay[d] = []));
   (state.data.weekEvents || []).forEach((e) => { if (byDay[e.weekday]) byDay[e.weekday].push(e); });
-  Object.values(byDay).forEach((arr) => arr.sort((a, b) => (a.time || "").localeCompare(b.time || "")));
 
-  WEEKDAYS.forEach((d) => {
-    const col = document.createElement("div");
-    col.className = "daycol" + (d === TODAY_LABEL ? " today" : "");
-    const events = byDay[d].map((e) => `
-      <div class="event ${esc(e.category)}">
-        <span class="t">${esc(e.time)}</span>
-        <span>${esc(e.title)}</span>
-        <span class="meta">${esc(e.meta || "")}</span>
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <span class="tag ${esc(e.category)}">${CATEGORY_OPTIONS.find((c) => c.v === e.category)?.l || ""}</span>
-          <div class="item-actions">${rowActionButtons("weekEvents", e.id)}</div>
-        </div>
-      </div>`).join("") || '<div class="empty-day">–</div>';
-    col.innerHTML = `<div class="daycol-head">${d}</div>${events}`;
-    grid.appendChild(col);
+  const hours = [];
+  for (let h = GCAL_START_HOUR; h < GCAL_END_HOUR; h++) hours.push(h);
+  const gridHeight = hours.length * GCAL_ROW_H;
+
+  // Ganztägige / nicht lesbare Zeiten oben als Chips sammeln
+  const alldayByDay = {};
+  WEEKDAYS.forEach((d) => (alldayByDay[d] = layoutDayEvents(byDay[d]).allday));
+  const hasAllday = Object.values(alldayByDay).some((a) => a.length);
+
+  const wrap = $("#gcal-wrap", card);
+  wrap.innerHTML = `
+    <div class="gcal">
+      <div class="gcal-corner"></div>
+      ${WEEKDAYS.map((d) => `<div class="gcal-daylabel${d === TODAY_LABEL ? " today" : ""}">${d}</div>`).join("")}
+      ${hasAllday ? `<div class="gcal-corner-small"></div>` + WEEKDAYS.map((d) =>
+        `<div class="gcal-allday">${alldayByDay[d].map((e) => `
+          <div class="gcal-chip ${esc(e.category)}" data-edit-chip="${e.id}">${esc(e.title)}</div>`).join("")}</div>`).join("") : ""}
+      <div class="gcal-timecol" style="height:${gridHeight}px">
+        ${hours.map((h) => `<div class="gcal-hour">${String(h).padStart(2, "0")}:00</div>`).join("")}
+      </div>
+      ${WEEKDAYS.map((d) => {
+        const { timed } = layoutDayEvents(byDay[d]);
+        const dayStartMin = GCAL_START_HOUR * 60, dayEndMin = GCAL_END_HOUR * 60;
+        const eventsHtml = timed.map((e) => {
+          const top = ((Math.max(e.range.start, dayStartMin) - dayStartMin) / 60) * GCAL_ROW_H;
+          const height = Math.max(((Math.min(e.range.end, dayEndMin) - Math.max(e.range.start, dayStartMin)) / 60) * GCAL_ROW_H, 22);
+          const widthPct = 100 / e.colCount;
+          const leftPct = e.col * widthPct;
+          return `<div class="gcal-event ${esc(e.category)}" data-cal-edit="${e.id}"
+              style="top:${top}px;height:${height}px;left:calc(${leftPct}% + 2px);width:calc(${widthPct}% - 4px)">
+              <span class="t">${esc(e.time)}</span><span class="ti">${esc(e.title)}</span>
+              ${e.meta ? `<span class="me">${esc(e.meta)}</span>` : ""}
+              ${isEditor() ? `<button class="gcal-del" data-del="weekEvents:${e.id}" title="Löschen">✕</button>` : ""}
+            </div>`;
+        }).join("");
+        const hourSlots = hours.map((h, i) => `<div class="gcal-slot" style="top:${i * GCAL_ROW_H}px" data-add-day="${d}" data-add-hour="${h}"></div>`).join("");
+        return `<div class="gcal-daycol${d === TODAY_LABEL ? " today" : ""}" style="height:${gridHeight}px">${hourSlots}${eventsHtml}</div>`;
+      }).join("")}
+    </div>
+  `;
+
+  // Klick auf Termin-Block oder Chip → bearbeiten
+  $$("[data-cal-edit]", wrap).forEach((el) => {
+    el.addEventListener("click", (ev) => {
+      if (ev.target.closest(".gcal-del")) return;
+      startEdit("weekEvents", el.dataset.calEdit);
+    });
   });
+  $$("[data-edit-chip]", wrap).forEach((el) => {
+    el.addEventListener("click", () => startEdit("weekEvents", el.dataset.editChip));
+  });
+  $$("[data-del]", wrap).forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const [col, id] = btn.dataset.del.split(":");
+      removeDoc(col, id);
+    });
+  });
+  // Klick auf leeres Zeitfeld → neuer Termin, vorausgefüllt
+  if (isEditor()) {
+    $$("[data-add-day]", wrap).forEach((el) => {
+      el.addEventListener("click", () => {
+        const h = +el.dataset.addHour;
+        state.editing.calendar = null;
+        state.formOpen.calendar = true;
+        state._prefillWeekday = el.dataset.addDay;
+        state._prefillTime = `${String(h).padStart(2, "0")}:00-${String(h + 1).padStart(2, "0")}:00`;
+        render();
+      });
+    });
+  }
   wireRowActions(card);
 }
 
@@ -318,9 +409,12 @@ function calendarForm(existing) {
   const f = document.createElement("form");
   f.className = "form-grid";
   const v = existing || {};
+  const prefillWeekday = v.weekday || state._prefillWeekday || WEEKDAYS[0];
+  const prefillTime = v.time || state._prefillTime || "";
+  state._prefillWeekday = null; state._prefillTime = null;
   f.innerHTML = `
-    <select name="weekday">${WEEKDAYS.map((d) => `<option value="${d}" ${v.weekday === d ? "selected" : ""}>${d}</option>`).join("")}</select>
-    <input name="time" placeholder="Zeit, z. B. 15:00–16:00" required value="${esc(v.time || "")}">
+    <select name="weekday">${WEEKDAYS.map((d) => `<option value="${d}" ${prefillWeekday === d ? "selected" : ""}>${d}</option>`).join("")}</select>
+    <input name="time" placeholder="Zeit, z. B. 15:00–16:00" required value="${esc(prefillTime)}">
     <input name="title" placeholder="Titel" required style="grid-column:1/-1" value="${esc(v.title || "")}">
     <input name="meta" placeholder="Person / Raum (optional)" style="grid-column:1/-1" value="${esc(v.meta || "")}">
     <select name="category">${CATEGORY_OPTIONS.map((c) => `<option value="${c.v}" ${v.category === c.v ? "selected" : ""}>${c.l}</option>`).join("")}</select>
